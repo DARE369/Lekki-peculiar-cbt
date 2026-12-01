@@ -5,6 +5,7 @@ import { getStructure } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/login/actions";
 import { SETTINGS_PATHS } from "./admin/settings/sections";
+import { classTeacherClassIds } from "@/lib/scope";
 import { resumeCutoffIso } from "@/lib/resume";
 
 export default async function StaffLayout({ children }: { children: React.ReactNode }) {
@@ -67,6 +68,15 @@ export default async function StaffLayout({ children }: { children: React.ReactN
           ],
         },
       ];
+  // A class teacher gets a direct link to their class's results (the Reports list if they have more than one).
+  const myClasses = staff.isSuperAdmin ? [] : await classTeacherClassIds(staff.id, s);
+  if (myClasses.length) {
+    groups[0].items.splice(Math.min(3, groups[0].items.length), 0, {
+      href: myClasses.length === 1 ? `/reports/class/${myClasses[0]}` : "/reports",
+      label: myClasses.length === 1 ? "My class results" : "My classes' results",
+      icon: "reports",
+    });
+  }
   if (staff.isAdmin) {
     // Things that need someone today, with counts that stand out.
     const today: NavGroup = { title: "Needs you", items: [] };

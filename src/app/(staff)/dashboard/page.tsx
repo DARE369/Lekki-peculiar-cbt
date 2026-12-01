@@ -21,6 +21,8 @@ import { getQuestionSettings, getUploadProgress } from "@/lib/onboarding";
 import { createClient } from "@/lib/supabase/server";
 import { NextSteps } from "@/components/next-steps";
 import { NeedsAttention, type AttentionItem } from "./needs-attention";
+import { ClassTeacherCard } from "./class-teacher-card";
+import { classTeacherClassIds } from "@/lib/scope";
 import { resumeCutoffIso } from "@/lib/resume";
 import { SchoolOverview } from "./school-overview";
 import { UploadChecklist } from "./upload-checklist";
@@ -34,6 +36,7 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
   const s = await getStructure();
   const supabase = await createClient();
 
+  const myClassIds = staff.isSuperAdmin ? [] : await classTeacherClassIds(staff.id, s);
   const now = new Date();
   const dayStart = new Date(now.getTime() - 12 * 3600_000).toISOString();
   const weekAhead = new Date(now.getTime() + 7 * 24 * 3600_000).toISOString();
@@ -211,6 +214,8 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
           </div>
         ) : null}
       </header>
+
+      <ClassTeacherCard classes={myClassIds.map((id) => ({ id, name: s.className(id) }))} termId={s.currentTerm?.id ?? ""} />
 
       {/* Only what needs doing: exams to start or watch, students to let back in, things to approve. */}
       {liveNow.length || awaiting.length || (pending.count ?? 0) > 0 || (requests.count ?? 0) > 0 || (resumes.data ?? []).length ? (

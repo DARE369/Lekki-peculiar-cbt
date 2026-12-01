@@ -4,10 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { ColumnChart, PercentBar } from "@/components/charts";
-import { Alert, Badge, Card, CardHeader, EmptyState, PageHeader, Select, Stat, Table, Td, Th, cn } from "@/components/ui";
+import { Alert, Badge, TypeBadge, Card, CardHeader, EmptyState, PageHeader, Select, Stat, Table, Td, Th, cn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatDateTime, fullName, getStructure } from "@/lib/data";
-import { TYPE_LABEL } from "@/lib/labels";
 import { countCalculatorUses, loadAssessmentReport, loadCalculatorLog } from "@/lib/report-data";
 import { CalculatorTab } from "./calculator-tab";
 import { distribution, integrityFlags, itemAnalysis, ordinal, percent, positions, summarize } from "@/lib/reports";
@@ -44,7 +43,7 @@ export default async function AssessmentReport(props: PageProps<"/reports/assess
         icon={BarChart3}
         back={{ href: "/reports", label: "Reports" }}
         title={a.title}
-        description={`${s.subjectById.get(a.subject_id)?.name} · ${s.yearById.get(a.year_id)?.name} · ${TYPE_LABEL[a.type]} · pass mark ${passMark}%`}
+        description={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><TypeBadge type={a.type} /><span>{s.subjectById.get(a.subject_id)?.name} · {s.yearById.get(a.year_id)?.name} · pass mark {passMark}%</span></span>}
         actions={
           <>
             <form className="flex items-center gap-2">

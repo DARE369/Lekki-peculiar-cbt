@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Badge, Table, Td, Th, cn } from "@/components/ui";
+import { Badge, TypeBadge, Table, Td, Th, cn } from "@/components/ui";
 import { WINDOW_LABEL, windowState } from "@/lib/labels";
 import type { AssessmentType } from "@/lib/types";
 import { bulkWindowAction } from "./actions";
@@ -85,7 +85,6 @@ export function ExamBulkTable({
 
   if (rows.length === 0) return null;
 
-  const TYPE_LABEL_SHORT: Record<string, string> = { test: "Test", exam: "Exam", quiz: "Quiz", mock: "Mock" };
   const fmtDt = (iso: string) =>
     new Intl.DateTimeFormat("en-NG", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Africa/Lagos" }).format(new Date(iso));
 
@@ -201,7 +200,7 @@ export function ExamBulkTable({
                     {r.assessments?.title}
                   </Link>
                   <span className="block text-xs text-muted">
-                    {subjectNames[r.assessments?.subject_id ?? ""] ?? ""} · {TYPE_LABEL_SHORT[r.assessments?.type ?? "test"] ?? r.assessments?.type}
+                    {subjectNames[r.assessments?.subject_id ?? ""] ?? ""} · <TypeBadge type={r.assessments?.type} />
                   </span>
                 </Td>
                 <Td label="Class">{classNames[r.class_id] ?? r.class_id}</Td>

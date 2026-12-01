@@ -737,7 +737,8 @@ test("a new teacher is guided through setup, uploads while waiting, and is email
   await ada.getByRole("button", { name: "45 min" }).click();
   await expect(ada.getByLabel("Time allowed (minutes)")).toHaveValue("45");
   await ada.getByRole("button", { name: "Create and add questions" }).click();
-  await expect(ada.getByText("Mathematics · Year 4 Gold · Exam mock · 40 questions · 45 minutes")).toBeVisible();
+  await expect(ada.getByText("Exam mock", { exact: true }).first()).toBeVisible();
+  await expect(ada.getByText("Mathematics · Year 4 Gold · 40 questions · 45 minutes")).toBeVisible();
 
   // Upload a Word file: typed letters in question 1, Word's automatic A/B/C list in question 2.
   await ada.getByRole("link", { name: "Upload into this test" }).click();
@@ -1753,6 +1754,12 @@ test("class teachers: assigned by the Head of Section, see every subject for the
   await expect(ada.getByRole("link", { name: "Charles Okafor" })).toBeVisible();
   await expect(ada.getByText("That's you")).toBeVisible();
   await shot(ada, "39-class-teacher-results");
+  // Tests and exams are never mixed in one column: each subject has a "(Test)" and an "(Exam)" column.
+  await expect(ada.getByRole("columnheader", { name: "Basic Science (Test)" })).toBeVisible();
+  await expect(ada.getByLabel("Show tests and exams separately")).toBeChecked();
+  await ada.goto("/reports");
+  await expect(ada.getByText(/^Tests · \d+/)).toBeVisible();
+  await ada.goBack();
 
   // ---- Download as Excel: the broadsheet and every individual result.
   const xlsx = await ada.request.get(`/api/reports/class/${gold!.id}?format=xlsx`);
@@ -1766,7 +1773,7 @@ test("class teachers: assigned by the Head of Section, see every subject for the
   expect(String(sheet.getCell("A2").value)).toContain("Year 4 Gold");
   expect(String(sheet.getCell("A4").value)).toBe("Class teacher: Mrs Ada Bello");
   const headings = (sheet.getRow(6).values as unknown[]).map(String);
-  expect(headings).toContain("Basic Science");
+  expect(headings).toContain("Basic Science (Test)");
   const students = Array.from({ length: sheet.rowCount }, (_, i) => String(sheet.getRow(i + 1).getCell(3).value));
   expect(students).toContain("Charles Okafor");
   const detail = wb.getWorksheet("All results")!;

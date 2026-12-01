@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Badge, Card, Checkbox, EmptyState, Field, Input, cn } from "@/components/ui";
+import { Badge, TypeBadge, Card, Checkbox, EmptyState, Field, Input, cn } from "@/components/ui";
 import type { Structure } from "@/lib/data";
-import { TYPE_LABEL } from "@/lib/labels";
 import { roundOf } from "@/lib/rounds";
 import type { AssessmentType } from "@/lib/types";
 import type { RoundConfig } from "@/lib/data";
@@ -98,7 +97,7 @@ export function NeedsDate({ tests, groupBy, s, rounds }: { tests: NeedsDateTest[
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {round ? <Badge tone="brand">{round}</Badge> : <Badge tone="neutral">No round</Badge>}
-                      <Badge tone="neutral">{TYPE_LABEL[t.type]}</Badge>
+                      <TypeBadge type={t.type} />
                     </div>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
                       <dt className="text-muted">Questions</dt>

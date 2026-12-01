@@ -1,6 +1,8 @@
 import Link from "next/link";
 import clsx from "clsx";
-import { AlertTriangle, CheckCircle2, Inbox, Info, OctagonAlert, type LucideIcon } from "lucide-react";
+import { AlertTriangle, CheckCircle2, ClipboardCheck, Dumbbell, GraduationCap, Inbox, Info, OctagonAlert, type LucideIcon } from "lucide-react";
+import { TYPE_LABEL, kindOf } from "@/lib/labels";
+import type { AssessmentType } from "@/lib/types";
 import { Children, cloneElement, isValidElement, useId, type ComponentProps, type ReactElement, type ReactNode } from "react";
 
 export const cn = clsx;
@@ -251,6 +253,28 @@ export function Badge({ tone = "neutral", children, className, dot }: { tone?: T
     >
       {dot ? <span className="size-1.5 rounded-full bg-current" aria-hidden /> : null}
       {children}
+    </span>
+  );
+}
+
+/** Test or Exam, always the same colour and icon, so the two can never be mistaken for each other. Mocks say so. */
+const KIND_STYLE = {
+  test: "bg-info-soft text-info",
+  exam: "bg-accent-soft text-[color:var(--warning)] dark:text-accent",
+  practice: "bg-surface-2 text-muted",
+} as const;
+export function TypeBadge({ type, className }: { type: string | null | undefined; className?: string }) {
+  const t = (type ?? "test") as AssessmentType;
+  const kind = kindOf(t);
+  const Icon = kind === "exam" ? GraduationCap : kind === "practice" ? Dumbbell : ClipboardCheck;
+  const mock = t === "mock_test" || t === "mock";
+  return (
+    <span
+      className={cn("inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-semibold whitespace-nowrap", KIND_STYLE[kind], mock && "border border-current/40", className)}
+      title={TYPE_LABEL[t] ?? String(type)}
+    >
+      <Icon className="size-3" aria-hidden />
+      {TYPE_LABEL[t] ?? String(type)}
     </span>
   );
 }

@@ -3,13 +3,13 @@ import { ClipboardCheck } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/forms";
-import { Alert, Badge, Card, CardHeader, Field, PageHeader, Textarea } from "@/components/ui";
+import { Alert, Badge, TypeBadge, Card, CardHeader, Field, PageHeader, Textarea } from "@/components/ui";
 import { calendarSlot } from "@/lib/calendar";
 import { can, requireAdmin } from "@/lib/auth";
 import { formatDateTime, getStructure } from "@/lib/data";
-import { STATUS_LABEL, TYPE_LABEL, WINDOW_LABEL, windowState } from "@/lib/labels";
+import { STATUS_LABEL, WINDOW_LABEL, windowState } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/server";
-import { DEFAULT_SETTINGS, markingSummary, type AssessmentSettings, type AssessmentStatus, type AssessmentType, type QuestionOption } from "@/lib/types";
+import { DEFAULT_SETTINGS, markingSummary, type AssessmentSettings, type AssessmentStatus, type QuestionOption } from "@/lib/types";
 import { reopenAssessment, reviewAssessment, scheduleClasses } from "../../actions";
 import { ScheduleFields } from "../schedule-fields";
 
@@ -79,7 +79,7 @@ export default async function ReviewPage(props: PageProps<"/admin/approvals/[id]
             {a.title} <Badge tone={statusTone}>{statusLabel}</Badge>
           </span>
         }
-        description={`${s.subjectById.get(a.subject_id)?.name} · ${s.yearById.get(a.year_id)?.name} · ${TYPE_LABEL[a.type as AssessmentType]} by ${(a.staff as { full_name: string } | null)?.full_name}`}
+        description={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><TypeBadge type={a.type} /><span>{s.subjectById.get(a.subject_id)?.name} · {s.yearById.get(a.year_id)?.name} · by {(a.staff as { full_name: string } | null)?.full_name}</span></span>}
       />
 
       {sp.next ? <Alert tone="success">Done. Here is the next test waiting for you.</Alert> : null}

@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PercentBar } from "@/components/charts";
-import { Avatar, Badge, Card, CardHeader, EmptyState, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
+import { Avatar, Badge, TypeBadge, Card, CardHeader, EmptyState, PageHeader, Select, Table, Td, Th, cn } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatDateTime, fullName, getStructure } from "@/lib/data";
-import { TYPE_LABEL } from "@/lib/labels";
 import { signPhotos } from "@/lib/photos";
 import { ATTEMPT_COLUMNS } from "@/lib/report-data";
 import { integrityFlags, percent, summarize, type AttemptRow, type PaperQuestion } from "@/lib/reports";
@@ -153,7 +152,7 @@ export default async function StudentReport(props: PageProps<"/reports/student/[
                         <Link href={`/reports/assessment/${a.id}`} className="text-brand font-medium hover:underline">
                           {a.title}
                         </Link>{" "}
-                        <Badge>{TYPE_LABEL[a.type]}</Badge>
+                        <TypeBadge type={a.type} />
                         <p className="text-xs text-muted">{formatDateTime(r.submitted_at)}</p>
                       </div>
                       <div className="flex items-center gap-4">

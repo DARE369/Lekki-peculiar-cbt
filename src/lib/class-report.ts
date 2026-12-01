@@ -1,6 +1,6 @@
 import "server-only";
 import { fullName, getStructure } from "@/lib/data";
-import { TYPE_LABEL } from "@/lib/labels";
+import { TYPE_LABEL, kindOf } from "@/lib/labels";
 import { buildBroadsheet, percent } from "@/lib/reports";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import type { AssessmentType } from "@/lib/types";
@@ -44,6 +44,8 @@ export interface ClassReport {
   viewerIsClassTeacher: boolean;
   filters: { subjectId: string; subjectName: string; type: ClassReportType; typeLabel: string; round: string };
   by: "subject" | "assessment";
+  /** columns are one per subject and kind (test or exam) */
+  split: boolean;
   columns: { key: string; label: string; classAverage: number | null }[];
   rows: ClassReportRow[];
   details: ClassReportDetail[];
@@ -81,6 +83,8 @@ export async function loadClassReport(opts: {
   subjectId?: string;
   type?: string;
   round?: string;
+  /** keep tests and exams in separate columns (the default when every subject and type is shown) */
+  split?: boolean;
 }): Promise<ClassReport | null> {
   const s = await getStructure();
   const cls = s.classById.get(opts.classId);
@@ -125,11 +129,22 @@ export async function loadClassReport(opts: {
 
   const titles = new Map(filtered.map((a) => [a.assessment.id, a.assessment.title]));
   const by = subjectId ? "assessment" : "subject";
+  // Tests and exams get their own column for each subject, so one never hides inside the other.
+  const split = !subjectId && type === "all" && opts.split !== false;
+  const kindWord = (k: string) => (k === "exam" ? "Exam" : "Test");
+  const splitKey = (a: RpcAttempt) => `${a.assessment.subject_id}|${kindOf(a.assessment.type) === "exam" ? "exam" : "test"}`;
   const sheet = buildBroadsheet(
-    filtered.map((a) => ({ student_id: a.student_id, score: a.score, max_score: a.max_score, assessment: a.assessment })),
+    filtered.map((a) => ({ student_id: a.student_id, score: a.score, max_score: a.max_score, assessment: split ? { ...a.assessment, subject_id: splitKey(a) } : a.assessment })),
     [...students.keys()],
     by,
-    (k) => (subjectId ? (titles.get(k) ?? k) : (s.subjectById.get(k)?.name ?? k)),
+    (k) => {
+      if (subjectId) return titles.get(k) ?? k;
+      if (split) {
+        const [sid, kind] = k.split("|");
+        return `${s.subjectById.get(sid)?.name ?? sid} (${kindWord(kind)})`;
+      }
+      return s.subjectById.get(k)?.name ?? k;
+    },
   );
   const rows: ClassReportRow[] = [...sheet.rows]
     .map((r) => {
@@ -184,6 +199,7 @@ export async function loadClassReport(opts: {
     viewerIsClassTeacher: Boolean(isCt),
     filters: { subjectId, subjectName: subjectId ? (s.subjectById.get(subjectId)?.name ?? "") : "", type, typeLabel: CLASS_REPORT_TYPES[type], round },
     by,
+    split,
     columns: sheet.columns,
     rows,
     details,

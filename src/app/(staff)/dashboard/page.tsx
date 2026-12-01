@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookOpenCheck, CalendarClock, FilePlus2, UsersRound } from "lucide-react";
 import {
   Badge,
+  TypeBadge,
   Card,
   CardHeader,
   EmptyState,
@@ -13,7 +14,6 @@ import { can, requireStaff } from "@/lib/auth";
 import { formatDateTime, getStructure } from "@/lib/data";
 import {
   STATUS_LABEL,
-  TYPE_LABEL,
   WINDOW_LABEL,
   windowState,
 } from "@/lib/labels";
@@ -351,7 +351,7 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
                             s.subjectById.get(w.assessments?.subject_id ?? "")
                               ?.name
                           }{" "}
-                          · {TYPE_LABEL[w.assessments?.type ?? "test"]} ·{" "}
+                          · <TypeBadge type={w.assessments?.type} /> ·{" "}
                           {formatDateTime(w.starts_at).split(", ").pop()}
                         </span>
                       </span>
@@ -423,7 +423,7 @@ export default async function Dashboard(props: PageProps<"/dashboard">) {
                           <span className="block truncate text-sm text-muted">
                             {s.subjectById.get(a.subject_id)?.name} ·{" "}
                             {s.yearById.get(a.year_id)?.name} ·{" "}
-                            {TYPE_LABEL[a.type as AssessmentType]}
+                            <TypeBadge type={a.type} />
                           </span>
                         </span>
                         <Badge tone={tone}>{label}</Badge>

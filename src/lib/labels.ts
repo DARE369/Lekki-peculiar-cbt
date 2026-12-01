@@ -26,6 +26,11 @@ export const TYPE_LABEL: Record<AssessmentType, string> = {
   practice: "Practice",
 };
 
+/** The two things people care about: is it a test or an exam? Mocks follow the one they rehearse. */
+export type Kind = "test" | "exam" | "practice";
+export const kindOf = (t: AssessmentType): Kind => (t === "exam" || t === "mock" ? "exam" : t === "practice" ? "practice" : "test");
+export const KIND_PLURAL: Record<Kind, string> = { test: "Tests", exam: "Exams", practice: "Practice" };
+
 /** Same rules as public.window_state() in SQL, for rendering lists without a round trip. */
 export function windowState(
   w: { status: string; starts_at: string; ends_at: string; auto_start: boolean },

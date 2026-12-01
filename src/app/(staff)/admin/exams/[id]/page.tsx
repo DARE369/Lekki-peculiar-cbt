@@ -4,10 +4,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { Alert, Avatar, Badge, Card, CardHeader, Field, Input, LinkButton, PageHeader, Stat, Table, Td, Th, cn } from "@/components/ui";
+import { Alert, Avatar, Badge, TypeBadge, Card, CardHeader, Field, Input, LinkButton, PageHeader, Stat, Table, Td, Th, cn } from "@/components/ui";
 import { can, requireAdmin } from "@/lib/auth";
 import { formatDateTime, fullName, getStructure } from "@/lib/data";
-import { TYPE_LABEL, WINDOW_LABEL, windowState } from "@/lib/labels";
+import { WINDOW_LABEL, windowState } from "@/lib/labels";
 import { signPhotos } from "@/lib/photos";
 import { createClient } from "@/lib/supabase/server";
 import { formatTime, isoToLagosLocal } from "@/lib/time";
@@ -159,7 +159,7 @@ export default async function MonitorPage(props: PageProps<"/admin/exams/[id]">)
             {a.title} <Badge tone={stateTone} className="text-sm">{stateLabel}</Badge>
           </span>
         }
-        description={`${s.className(w.class_id)} · ${s.subjectById.get(a.subject_id)?.name} · ${TYPE_LABEL[a.type]} · ${a.question_count} questions · ${a.duration_minutes} min${w.extra_minutes ? ` (+${w.extra_minutes} min extra)` : ""}`}
+        description={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><TypeBadge type={a.type} /><span>{s.className(w.class_id)} · {s.subjectById.get(a.subject_id)?.name} · {a.question_count} questions · {a.duration_minutes} min{w.extra_minutes ? ` (+${w.extra_minutes} min extra)` : ""}</span></span>}
         actions={
           <>
             <AutoRefresh seconds={10} />

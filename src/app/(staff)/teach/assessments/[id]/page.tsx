@@ -6,6 +6,7 @@ import { ActionForm, SubmitButton } from "@/components/forms";
 import {
   Alert,
   Badge,
+  TypeBadge,
   Card,
   CardHeader,
   EmptyState,
@@ -16,7 +17,7 @@ import { NextSteps } from "@/components/next-steps";
 import { flagLabel } from "@/lib/readiness";
 import { requireStaff } from "@/lib/auth";
 import { formatDateTime, getStructure, getRoundConfigs } from "@/lib/data";
-import { STATUS_LABEL, TYPE_LABEL, WINDOW_LABEL, windowState } from "@/lib/labels";
+import { STATUS_LABEL, WINDOW_LABEL, windowState } from "@/lib/labels";
 import { roundOf } from "@/lib/rounds";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_SETTINGS, type AssessmentSettings, type AssessmentStatus, type AssessmentType, type QuestionOption } from "@/lib/types";
@@ -175,7 +176,7 @@ export default async function AssessmentPage(props: PageProps<"/teach/assessment
             <Badge tone={statusTone}>{statusLabel}</Badge>
           </span>
         }
-        description={`${s.subjectById.get(a.subject_id)?.name} · ${(a.class_ids ?? []).length ? (a.class_ids as string[]).map((c) => s.className(c)).join(", ") : s.yearById.get(a.year_id)?.name} · ${TYPE_LABEL[a.type as AssessmentType]} · ${a.question_count} questions · ${a.duration_minutes} minutes`}
+        description={<span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1"><TypeBadge type={a.type} /><span>{s.subjectById.get(a.subject_id)?.name} · {(a.class_ids ?? []).length ? (a.class_ids as string[]).map((c) => s.className(c)).join(", ") : s.yearById.get(a.year_id)?.name} · {a.question_count} questions · {a.duration_minutes} minutes</span></span>}
         actions={
           <>
             {a.status === "approved" ? <LinkButton href={`/reports/assessment/${a.id}`}>Results</LinkButton> : null}

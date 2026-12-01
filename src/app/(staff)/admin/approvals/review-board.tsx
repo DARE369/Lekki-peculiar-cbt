@@ -13,7 +13,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { SubmitButton } from "@/components/forms";
-import { Alert, Badge, Button, Card, Input, Select, cn } from "@/components/ui";
+import { Alert, Badge, TypeBadge, Button, Card, Input, Select, cn } from "@/components/ui";
 import { FLAG_CATEGORIES, flagLabel } from "@/lib/readiness";
 import type { ReviewTest } from "@/lib/review-data";
 import { TYPE_LABEL } from "@/lib/labels";
@@ -575,7 +575,7 @@ function TestRow({
           </Link>
           <p className="mt-0.5 text-sm text-muted">
             {names.subjects[t.subjectId]} · {names.years[t.yearId]} ·{" "}
-            {TYPE_LABEL[t.type as AssessmentType] ?? t.type}
+            <TypeBadge type={t.type} />
           </p>
           <p className="text-sm text-muted">
             {t.teacherName} · {t.questionCount} questions

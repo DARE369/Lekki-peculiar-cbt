@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { BarChart3 } from "lucide-react";
+import { Fragment } from "react";
 import Link from "next/link";
-import { Badge, Card, CardHeader, EmptyState, Input, PageHeader, Select, Table, Td, Th } from "@/components/ui";
+import { Badge, TypeBadge, Card, CardHeader, EmptyState, Input, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 import { PercentBar } from "@/components/charts";
 import { requireStaff } from "@/lib/auth";
 import { fullName, getStructure } from "@/lib/data";
-import { TYPE_LABEL } from "@/lib/labels";
+import { KIND_PLURAL, kindOf, type Kind } from "@/lib/labels";
 import { percent, summarize } from "@/lib/reports";
 import { classTeacherClassIds, visibleClassIds } from "@/lib/scope";
 import { createClient } from "@/lib/supabase/server";
@@ -138,7 +139,7 @@ export default async function ReportsHome(props: PageProps<"/reports">) {
       <Card>
         <CardHeader title="Tests & exams this term" description="Scores for all students, plus which questions they missed." />
         {rows.length === 0 ? (
-          <EmptyState title="No approved tests in this term yet">Reports fill in once tests are approved and students sit them.</EmptyState>
+          <EmptyState title="No approved tests or exams in this term yet">Reports fill in once tests are approved and students sit them.</EmptyState>
         ) : (
           <Table stack>
             <thead>
@@ -152,13 +153,23 @@ export default async function ReportsHome(props: PageProps<"/reports">) {
               </tr>
             </thead>
             <tbody>
-              {rows.map((a) => (
-                <tr key={a.id}>
+              {(["exam", "test", "practice"] as Kind[]).map((kind) => {
+                const group = rows.filter((a) => kindOf(a.type) === kind);
+                if (!group.length) return null;
+                return (
+                  <Fragment key={kind}>
+                    <tr className="bg-surface-2/60">
+                      <td colSpan={6} className="px-4 py-2 text-sm font-semibold">
+                        <TypeBadge type={kind} /> <span className="ml-1 text-muted">{KIND_PLURAL[kind]} · {group.length}</span>
+                      </td>
+                    </tr>
+                    {group.map((a) => (
+                      <tr key={a.id}>
                   <Td>
                     <Link href={`/reports/assessment/${a.id}`} className="font-medium text-brand hover:underline">
                       {a.title}
                     </Link>{" "}
-                    <Badge>{TYPE_LABEL[a.type]}</Badge>
+                    <TypeBadge type={a.type} />
                     {a.sequence_label ? <Badge tone="brand">{a.sequence_label}</Badge> : null}
                   </Td>
                   <Td label="Subject">{s.subjectById.get(a.subject_id)?.name}</Td>
@@ -169,7 +180,10 @@ export default async function ReportsHome(props: PageProps<"/reports">) {
                   </Td>
                   <Td label="Pass rate" className="tabular-nums">{a.summary.passRate == null ? "—" : `${a.summary.passRate}%`}</Td>
                 </tr>
-              ))}
+                    ))}
+                  </Fragment>
+                );
+              })}
             </tbody>
           </Table>
         )}

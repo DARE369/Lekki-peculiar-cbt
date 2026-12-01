@@ -23,7 +23,7 @@ export default async function ClassBroadsheet(props: PageProps<"/reports/class/[
   const termId = typeof sp.term === "string" ? sp.term : (s.currentTerm?.id ?? "");
   const subjectId = typeof sp.subject === "string" && sp.subject ? sp.subject : "";
   const roundFilter = typeof sp.round === "string" ? sp.round : "";
-  const report = await loadClassReport({ classId, termId, subjectId, type: typeof sp.type === "string" ? sp.type : undefined, round: roundFilter });
+  const report = await loadClassReport({ classId, termId, subjectId, type: typeof sp.type === "string" ? sp.type : undefined, round: roundFilter, split: sp.split !== "0" });
   if (!report) notFound();
   const { columns, rows, subjectsSeen, availableRounds } = report;
   const type = report.filters.type;
@@ -32,7 +32,7 @@ export default async function ClassBroadsheet(props: PageProps<"/reports/class/[
   const cls = { name: report.className };
 
   const qs = (patch: Record<string, string>) => {
-    const p = new URLSearchParams({ term: termId, type, ...(subjectId ? { subject: subjectId } : {}), ...(roundFilter ? { round: roundFilter } : {}), ...patch });
+    const p = new URLSearchParams({ term: termId, type, ...(subjectId ? { subject: subjectId } : {}), ...(roundFilter ? { round: roundFilter } : {}), ...(sp.split === "0" ? { split: "0" } : {}), ...patch });
     for (const [k, v] of [...p.entries()]) if (!v) p.delete(k);
     return `?${p.toString()}`;
   };
@@ -137,6 +137,13 @@ export default async function ClassBroadsheet(props: PageProps<"/reports/class/[
             </Select>
           </label>
         ) : null}
+        {!subjectId && type === "all" ? (
+          <label className="flex h-10 items-center gap-2 text-sm">
+            <input type="hidden" name="split" value="0" />
+            <input type="checkbox" name="split" value="1" defaultChecked={report.split} className="accent-[var(--brand)]" />
+            Show tests and exams separately
+          </label>
+        ) : null}
         <button className="h-10 rounded-lg border border-border px-4 text-sm hover:bg-surface-2">Show</button>
       </form>
 
@@ -156,7 +163,7 @@ export default async function ClassBroadsheet(props: PageProps<"/reports/class/[
                         {c.label}
                       </Link>
                     ) : (
-                      <Link href={qs({ subject: c.key })} className="hover:text-brand">
+                      <Link href={qs({ subject: c.key.split("|")[0], ...(report.split ? { type: c.key.endsWith("|exam") ? "exam" : "test" } : {}) })} className="hover:text-brand">
                         {c.label}
                       </Link>
                     )}

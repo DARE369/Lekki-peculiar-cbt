@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
 import { ClipboardCheck } from "lucide-react";
 import Link from "next/link";
-import { Alert, Badge, Card, EmptyState, PageHeader, Table, Td, Th } from "@/components/ui";
+import { Alert, Badge, TypeBadge, Card, EmptyState, PageHeader, Table, Td, Th } from "@/components/ui";
 import { can, requireAdmin } from "@/lib/auth";
 import { formatDateTime, getStructure } from "@/lib/data";
-import { TYPE_LABEL } from "@/lib/labels";
 import { loadReviewTests } from "@/lib/review-data";
 import { createClient } from "@/lib/supabase/server";
 import type { AssessmentType } from "@/lib/types";
@@ -106,7 +105,7 @@ async function ApprovedTab({ s }: { s: Awaited<ReturnType<typeof getStructure>> 
                   {r.title}
                 </Link>
                 <span className="block text-xs text-muted">
-                  {s.subjectById.get(r.subject_id)?.name} · {TYPE_LABEL[r.type]}
+                  {s.subjectById.get(r.subject_id)?.name} · <TypeBadge type={r.type} />
                   {r.topic ? ` · ${r.topic}` : ""}
                 </span>
               </Td>

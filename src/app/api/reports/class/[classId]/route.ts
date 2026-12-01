@@ -23,6 +23,7 @@ export async function GET(req: Request, ctx: RouteContext<"/api/reports/class/[c
     subjectId: url.searchParams.get("subject") ?? undefined,
     type: url.searchParams.get("type") ?? undefined,
     round: url.searchParams.get("round") ?? undefined,
+    split: url.searchParams.get("split") !== "0",
   });
   if (!report) return new Response("Not found", { status: 404 });
 

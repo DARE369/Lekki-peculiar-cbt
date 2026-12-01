@@ -31,6 +31,7 @@ function report(over: Partial<ClassReport> & { students?: number; subjects?: str
     viewerIsClassTeacher: true,
     filters: { subjectId: "", subjectName: "", type: "all", typeLabel: "Tests, exams & mocks", round: "" },
     by: "subject",
+    split: false,
     columns,
     rows,
     details: rows.slice(0, 2).map((r) => ({ student: r.name, admissionNo: r.admissionNo, subject: "Mathematics", title: "Maths Test 1", type: "Test", round: "1st CA", score: 8, max: 10, percent: 80, submittedAt: "2026-11-20T10:00:00Z" })),

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { BookOpenCheck } from "lucide-react";
 import Link from "next/link";
-import { Badge, Card, EmptyState, LinkButton, PageHeader, Select, Table, Td, Th } from "@/components/ui";
+import { Badge, TypeBadge, Card, EmptyState, LinkButton, PageHeader, Select, Table, Td, Th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth";
 import { formatDateTime, getStructure } from "@/lib/data";
-import { STATUS_LABEL, TYPE_LABEL } from "@/lib/labels";
+import { STATUS_LABEL } from "@/lib/labels";
 import { createClient } from "@/lib/supabase/server";
-import type { AssessmentStatus, AssessmentType } from "@/lib/types";
+import type { AssessmentStatus } from "@/lib/types";
 
 export const metadata: Metadata = { title: "Tests & exams" };
 
@@ -208,7 +208,7 @@ export default async function AssessmentsPage(props: PageProps<"/teach/assessmen
                                         {a.title}
                                       </Link>
                                       <span className="block text-xs text-muted">
-                                        {TYPE_LABEL[a.type as AssessmentType]}
+                                        <TypeBadge type={a.type} />
                                         {(a as unknown as { sequence_label: string | null }).sequence_label ? (
                                           <> · <span className="font-semibold text-brand">{(a as unknown as { sequence_label: string }).sequence_label}</span></>
                                         ) : null}
@@ -271,7 +271,7 @@ export default async function AssessmentsPage(props: PageProps<"/teach/assessmen
                           {a.title}
                         </Link>
                         <span className="block text-xs text-muted">
-                          {TYPE_LABEL[a.type as AssessmentType]}
+                          <TypeBadge type={a.type} />
                           {(a as unknown as { sequence_label: string | null }).sequence_label ? (
                             <> · <span className="font-semibold text-brand">{(a as unknown as { sequence_label: string }).sequence_label}</span></>
                           ) : null}

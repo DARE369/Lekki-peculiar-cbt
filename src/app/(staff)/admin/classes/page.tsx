@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import { School } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms";
 import { Badge, Card, CardHeader, Field, Input, PageHeader, Select, Textarea } from "@/components/ui";
-import { requireAdmin } from "@/lib/auth";
+import { can, requireAdmin } from "@/lib/auth";
 import { getStructure } from "@/lib/data";
 import { createClient } from "@/lib/supabase/server";
 import { addClasses, addSubject, addYearClasses, restoreSubjects, toggleSubject, updateClass } from "../actions";
 import { SettingsNav } from "../settings/settings-nav";
+import { staffSectionMap } from "@/lib/sections";
+import { ClassTeachers, type ClassTeacherRow, type StaffOption } from "./class-teachers";
 
 export const metadata: Metadata = { title: "Classes & subjects" };
 
@@ -19,6 +21,15 @@ export default async function ClassesPage() {
   const perClass = new Map<string, number>();
   for (const r of counts ?? []) if (r.class_id) perClass.set(r.class_id, (perClass.get(r.class_id) ?? 0) + 1);
   const sections = s.sections.filter((x) => x.cbt_enabled && (staff.isSuperAdmin || staff.sectionIds.includes(x.id)));
+  // Class teachers for this session, and the staff they can be chosen from. (If the database hasn't been
+  // updated yet the panel simply shows no class teachers.)
+  const [{ data: ctRows }, { data: staffRows }, sectionsOf] = await Promise.all([
+    supabase.from("class_teachers").select("id, class_id, teacher_id").eq("session_id", s.currentSessionId ?? ""),
+    supabase.from("staff").select("id, full_name").eq("active", true).order("full_name"),
+    staffSectionMap(),
+  ]);
+  const assigned: ClassTeacherRow[] = (ctRows ?? []).map((r) => ({ id: r.id as string, classId: r.class_id as string, teacherId: r.teacher_id as string }));
+  const staffOptions: StaffOption[] = (staffRows ?? []).map((r) => ({ id: r.id as string, name: r.full_name as string, sections: sectionsOf.get(r.id as string) ?? [] }));
 
   return (
     <div className="space-y-8">
@@ -32,6 +43,7 @@ export default async function ClassesPage() {
           <section key={sec.id} className="space-y-4">
             <h2 className="text-lg font-semibold">{sec.name}</h2>
             <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+              <div className="space-y-6">
               <Card>
                 <CardHeader title="Classes" description="Click a class to rename it, set its track or retire it." />
                 <div className="divide-y divide-border">
@@ -86,6 +98,8 @@ export default async function ClassesPage() {
                   })}
                 </div>
               </Card>
+              <ClassTeachers sectionId={sec.id} s={s} staff={staffOptions} assigned={assigned} canChange={can(staff, "teachers.manage")} />
+              </div>
               <div className="space-y-6">
                 {years.some((y) => !s.classes.some((c) => c.year_id === y.id)) ? (
                   <Card>

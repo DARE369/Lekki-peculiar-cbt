@@ -17,9 +17,12 @@ export function SubmitButton({
   confirm,
   name,
   value,
+  ariaLabel,
 }: {
   children: ReactNode;
   pendingText?: string;
+  /** a spoken name for buttons whose visible text is only a symbol */
+  ariaLabel?: string;
   variant?: "primary" | "secondary" | "ghost" | "danger" | "accent" | "soft";
   size?: "sm" | "md" | "lg";
   className?: string;
@@ -35,6 +38,7 @@ export function SubmitButton({
       type="submit"
       name={name}
       value={value}
+      aria-label={ariaLabel}
       disabled={pending}
       className={buttonClass(variant, size, className)}
       onClick={(e) => {

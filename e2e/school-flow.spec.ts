@@ -1,5 +1,7 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import ExcelJS from "exceljs";
+import { PDFDocument } from "pdf-lib";
+import { inflateSync } from "node:zlib";
 import { readFileSync, readdirSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 
@@ -1688,4 +1690,135 @@ test("Exams screen: quick controls change several classes' exams at once, only f
   await expect(owner.getByText(/Set school-wide to hidden for every exam, which overrides this/)).toBeVisible();
   await owner.getByRole("button", { name: "Each exam decides" }).click();
   await expect(owner.getByText("Saved. Each exam decides what its students see.")).toBeVisible();
+});
+
+
+/** The text a PDF draws: decompress the pages and read back the strings shown by the text operators. */
+function pdfText(bytes: Buffer): string {
+  const out: string[] = [];
+  let from = 0;
+  for (;;) {
+    const start = bytes.indexOf("stream", from, "latin1");
+    if (start < 0) break;
+    const end = bytes.indexOf("endstream", start, "latin1");
+    if (end < 0) break;
+    let body = bytes.subarray(start + 6, end);
+    if (body[0] === 0x0d) body = body.subarray(1);
+    if (body[0] === 0x0a) body = body.subarray(1);
+    let text: string;
+    try {
+      text = inflateSync(body).toString("latin1");
+    } catch {
+      text = body.toString("latin1");
+    }
+    for (const m of text.matchAll(/<([0-9A-Fa-f]+)>\s*Tj/g)) out.push(Buffer.from(m[1], "hex").toString("latin1"));
+    from = end + 9;
+  }
+  return out.join("\n");
+}
+
+test("class teachers: assigned by the Head of Section, see every subject for their class, and print or download it", async ({ browser }) => {
+  const env = Object.fromEntries(
+    readFileSync(".env.local", "utf8")
+      .split("\n")
+      .filter((l) => l.includes("="))
+      .map((l) => [l.slice(0, l.indexOf("=")), l.slice(l.indexOf("=") + 1)]),
+  );
+  const db = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+  const { data: gold } = await db.from("classes").select("id").eq("name", "Year 4 Gold").single();
+  const { data: yearFive } = await db.from("classes").select("id").eq("name", "Year 5").single();
+  const { data: sci } = await db.from("assessments").select("id").eq("title", "Basic Science Test 1").single();
+
+  // ---- The Head of Section chooses a class teacher: Ada teaches Mathematics (not Basic Science) in Year 4 Gold.
+  const hod = await signIn(browser, "hod@lps.test", hodPassword);
+  await hod.goto("/admin/classes");
+  const row = hod.locator("li", { hasText: "Year 4 Gold" }).filter({ has: hod.getByLabel("Add a class teacher for Year 4 Gold") });
+  await expect(row.getByText("No class teacher yet")).toBeVisible();
+  await row.getByLabel("Add a class teacher for Year 4 Gold").selectOption({ label: "Mrs Ada Bello" });
+  await row.getByRole("button", { name: "Add" }).click();
+  await expect(hod.getByText("Mrs Ada Bello is now a class teacher of Year 4 Gold.")).toBeVisible();
+  await shot(hod, "38-assign-class-teacher");
+  await hod.reload();
+  await expect(hod.locator("li", { hasText: "Year 4 Gold" }).getByText("Mrs Ada Bello")).toBeVisible();
+
+  // ---- Ada sees her class on her dashboard and in the sidebar.
+  const ada = await signIn(browser, "ada@lps.test", "ada-pass-1");
+  await ada.goto("/dashboard");
+  await expect(ada.getByText("You are the class teacher of Year 4 Gold")).toBeVisible();
+  await ada.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My class results" }).click();
+  await expect(ada).toHaveURL(new RegExp(`/reports/class/${gold!.id}`));
+  // Every subject, including Basic Science, which she does not teach.
+  await expect(ada.getByText("You are this class's teacher")).toBeVisible();
+  await expect(ada.getByRole("columnheader", { name: "Basic Science" })).toBeVisible();
+  await expect(ada.getByRole("link", { name: "Charles Okafor" })).toBeVisible();
+  await expect(ada.getByText("That's you")).toBeVisible();
+  await shot(ada, "39-class-teacher-results");
+
+  // ---- Download as Excel: the broadsheet and every individual result.
+  const xlsx = await ada.request.get(`/api/reports/class/${gold!.id}?format=xlsx`);
+  expect(xlsx.status()).toBe(200);
+  expect(xlsx.headers()["content-type"]).toContain("spreadsheetml");
+  expect(xlsx.headers()["content-disposition"]).toContain(".xlsx");
+  expect(xlsx.headers()["cache-control"]).toContain("no-store");
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load((await xlsx.body()) as unknown as ArrayBuffer);
+  const sheet = wb.getWorksheet("Broadsheet")!;
+  expect(String(sheet.getCell("A2").value)).toContain("Year 4 Gold");
+  expect(String(sheet.getCell("A4").value)).toBe("Class teacher: Mrs Ada Bello");
+  const headings = (sheet.getRow(6).values as unknown[]).map(String);
+  expect(headings).toContain("Basic Science");
+  const students = Array.from({ length: sheet.rowCount }, (_, i) => String(sheet.getRow(i + 1).getCell(3).value));
+  expect(students).toContain("Charles Okafor");
+  const detail = wb.getWorksheet("All results")!;
+  const tests = Array.from({ length: detail.rowCount }, (_, i) => String(detail.getRow(i + 1).getCell(4).value));
+  expect(tests).toContain("Basic Science Test 1");
+
+  // ---- Download as a formatted PDF.
+  const pdf = await ada.request.get(`/api/reports/class/${gold!.id}?format=pdf`);
+  expect(pdf.status()).toBe(200);
+  expect(pdf.headers()["content-type"]).toBe("application/pdf");
+  const pdfBytes = Buffer.from(await pdf.body());
+  expect(pdfBytes.subarray(0, 5).toString()).toBe("%PDF-");
+  const text = pdfText(pdfBytes);
+  for (const expected of ["Year 4 Gold", "Class teacher: Mrs Ada Bello", "Charles Okafor", "Basic Science", "Class average"]) expect(text).toContain(expected);
+  const csv = await (await ada.request.get(`/api/reports/class/${gold!.id}`)).text();
+  expect(csv).toContain("Basic Science");
+  expect(csv).toContain("Charles Okafor");
+  expect((await ada.request.get(`/api/reports/class/${gold!.id}?format=exe`)).status()).toBe(400);
+
+  // ---- Print: a proper heading, no buttons or filters, landscape A4.
+  await ada.emulateMedia({ media: "print" });
+  await expect(ada.getByText("Class teacher: Mrs Ada Bello", { exact: true })).toBeVisible();
+  await expect(ada.getByText(/^Class results — Year 4 Gold/)).toBeVisible();
+  await expect(ada.getByRole("button", { name: "Print" })).toBeHidden();
+  await expect(ada.getByLabel("Term")).toBeHidden();
+  const printed = await PDFDocument.load(await ada.pdf({ preferCSSPageSize: true }));
+  expect(printed.getPage(0).getWidth()).toBeGreaterThan(printed.getPage(0).getHeight()); // landscape
+  await ada.emulateMedia({ media: "screen" });
+
+  // ---- She is not given the test papers or other teachers' tests, only the scores.
+  await ada.goto(`/reports/assessment/${sci!.id}`);
+  await expect(ada.getByRole("heading", { name: "Basic Science Test 1" })).toHaveCount(0);
+  await expect(ada.getByText("We couldn't find that")).toBeVisible();
+
+  // ---- A teacher with no connection to a class gets nothing for it.
+  const dixon = await signIn(browser, "dixon@lps.test", teacherPassword);
+  expect((await dixon.request.get(`/api/reports/class/${yearFive!.id}?format=xlsx`)).status()).toBe(404);
+  expect((await dixon.request.get(`/api/reports/class/${yearFive!.id}?format=pdf`)).status()).toBe(404);
+  // ... and a subject teacher who is not the class teacher still sees only their own subject.
+  const dix = await dixon.request.get(`/api/reports/class/${gold!.id}?format=csv`);
+  expect(dix.status()).toBe(200);
+  expect(await dix.text()).toContain("Basic Science");
+  await dixon.goto("/dashboard");
+  await expect(dixon.getByText("You are the class teacher of")).toHaveCount(0);
+
+  // ---- Removing the class teacher takes the extra access away: Ada now sees only what she teaches.
+  await hod.goto("/admin/classes");
+  const assigned = hod.locator("li", { hasText: "Year 4 Gold" }).filter({ has: hod.getByLabel("Add a class teacher for Year 4 Gold") });
+  await assigned.getByRole("button", { name: /^Remove Mrs Ada Bello from Year 4 Gold/ }).click();
+  await expect(assigned.getByText("No class teacher yet")).toBeVisible();
+  await ada.goto("/dashboard");
+  await expect(ada.getByText("You are the class teacher of")).toHaveCount(0);
+  const after = await (await ada.request.get(`/api/reports/class/${gold!.id}?format=csv`)).text();
+  expect(after).not.toContain("Basic Science");
 });

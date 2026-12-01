@@ -26,6 +26,13 @@ export async function teachableSubjects(staff: StaffContext, s: Structure, opts:
   );
 }
 
+/** The classes this staff member is a class teacher of in the current session. */
+export async function classTeacherClassIds(staffId: string, s: Structure): Promise<string[]> {
+  if (!s.currentSessionId) return [];
+  const { data } = await (await createClient()).from("class_teachers").select("class_id").eq("teacher_id", staffId).eq("session_id", s.currentSessionId);
+  return (data ?? []).map((r) => r.class_id as string);
+}
+
 /** Class ids whose results this staff member may see. */
 export async function visibleClassIds(staff: StaffContext, s: Structure): Promise<Set<string>> {
   if (staff.isSuperAdmin) return new Set(s.classes.map((c) => c.id));
@@ -36,6 +43,7 @@ export async function visibleClassIds(staff: StaffContext, s: Structure): Promis
     .eq("teacher_id", staff.id)
     .eq("status", "approved");
   const ids = new Set((data ?? []).map((r) => r.class_id as string));
+  for (const id of await classTeacherClassIds(staff.id, s)) ids.add(id);
   if (staff.isAdmin) {
     for (const c of s.classes) if (staff.sectionIds.includes(s.sectionOfClass(c.id)?.id ?? "")) ids.add(c.id);
   }

@@ -181,6 +181,30 @@ body {
   }
 }
 
+/* The class results page prints on landscape A4 with its headings repeated on every page. */
+@page broadsheet {
+  size: A4 landscape;
+  margin: 12mm;
+}
+@media print {
+  .broadsheet-print {
+    page: broadsheet;
+  }
+  .broadsheet-print table {
+    font-size: 10px;
+    width: 100%;
+  }
+  .broadsheet-print thead {
+    display: table-header-group;
+  }
+  .broadsheet-print tr {
+    break-inside: avoid;
+  }
+  .broadsheet-print .animate-enter,
+  .animate-enter {
+    animation: none !important;
+  }
+}
 @media print {
   .no-print {
     display: none !important;

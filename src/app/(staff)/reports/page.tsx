@@ -7,7 +7,7 @@ import { requireStaff } from "@/lib/auth";
 import { fullName, getStructure } from "@/lib/data";
 import { TYPE_LABEL } from "@/lib/labels";
 import { percent, summarize } from "@/lib/reports";
-import { visibleClassIds } from "@/lib/scope";
+import { classTeacherClassIds, visibleClassIds } from "@/lib/scope";
 import { createClient } from "@/lib/supabase/server";
 import type { AssessmentType } from "@/lib/types";
 
@@ -52,7 +52,9 @@ export default async function ReportsHome(props: PageProps<"/reports">) {
     const pcts = a.attempts.filter((t) => t.status === "submitted").map(percent).filter((v): v is number => v != null);
     return { ...a, summary: summarize(pcts, 50) };
   });
-  const classes = s.classes.filter((c) => classIds.has(c.id));
+  const mine = new Set(await classTeacherClassIds(staff.id, s));
+  // The classes they are class teacher of come first.
+  const classes = s.classes.filter((c) => classIds.has(c.id)).sort((a, b) => Number(mine.has(b.id)) - Number(mine.has(a.id)) || a.name.localeCompare(b.name, undefined, { numeric: true }));
 
   return (
     <div className="space-y-6">
@@ -126,6 +128,7 @@ export default async function ReportsHome(props: PageProps<"/reports">) {
                 className="rounded-lg border border-border px-4 py-2 text-sm font-medium hover:border-brand hover:text-brand"
               >
                 {c.name}
+                {mine.has(c.id) ? <span className="ml-2 rounded-sm bg-brand-soft px-1.5 py-0.5 text-xs font-semibold text-brand">Your class</span> : null}
               </Link>
             ))}
           </div>
